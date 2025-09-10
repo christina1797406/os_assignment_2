@@ -14,7 +14,7 @@ page    selectVictim( int, enum repl) ;
 const   int pageoffset = 12;            /* Page size is fixed to 4 KB */
 int     numFrames ;
 
-/* Creates the page table structure to record memory allocation */
+/* Creates the page table structure to record memory allocation -- Christina */ 
 int     createMMU (int frames)
 {
 
@@ -23,7 +23,7 @@ int     createMMU (int frames)
         return 0;
 }
 
-/* Checks for residency: returns frame no or -1 if not found */
+/* Checks for residency: returns frame no or -1 if not found -- Minh */
 int     checkInMemory( int page_number)
 {
         int     result = -1;
@@ -34,7 +34,7 @@ int     checkInMemory( int page_number)
         return result ;
 }
 
-/* allocate page to the next free frame and record where it put it */
+/* allocate page to the next free frame and record where it put it -- Samira */
 int     allocateFrame( int page_number)
 {
         // to do
