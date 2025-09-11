@@ -6,7 +6,7 @@ typedef struct {
         int pageNo;
         int modified;
 } page;
-enum    repl { random, fifo, lru, clock};
+enum    repl { random, fifo, lru, clock};	/* Ignore fifo replacement policy - not assessed according to assignment specs */
 int     createMMU( int);
 int     checkInMemory( int ) ;
 int     allocateFrame( int ) ;
