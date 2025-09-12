@@ -3,18 +3,21 @@
 
 page *frameTable;  /* array to hold pages currently in memory */
 int next_free = 0; /* index of next free frame */
+int current_time = 0; /* to keep track of time for lru */
+int clock_hand = 0;   /* for clock replacement */
 
 typedef struct {
   int pageNo;
   int modified;
+  int referenced; /* for clock and lru */
+  int load_time;   /* for lru */
 } page;
 enum repl {
   random,
-  fifo,
+  fifo,		/* Ignore fifo replacement policy - not assessed according to assignment specs */
   lru,
   clock
-}; /* Ignore fifo replacement policy - not assessed according to assignment
-      specs */
+}; 
 int createMMU(int);
 int checkInMemory(int);
 int allocateFrame(int);
@@ -24,7 +27,15 @@ int numFrames;
 
 /* Creates the page table structure to record memory allocation -- Christina */
 int createMMU(int frames) {
-  // to do
+  frameTable = (page *)malloc(frames * sizeof(page)); /* allocate page table */
+  if (frameTable == NULL) {return -1;} /* error if page table allocation failed */
+
+  for (int i = 0; i < frames; i++) {
+	frameTable[i].pageNo = -1; 		/* frame is empty */
+	frameTable[i].modified = 0; 	/* unmodified */
+	frameTable[i].referenced = 0; 	/* not referenced */
+	frameTable[i].load_time = 0; 	/* not loaded */
+  }
 
   return 0;
 }
@@ -148,6 +159,7 @@ main(int argc, char *argv[]) {
       if (debugmode) printf("reading    %8d \n", page_number);
     } else if (rw == 'W') {
       // mark page in page table as written - modified
+	  frameTable[frame_no].modified = 1; /* marked as modified */
       if (debugmode) printf("writting   %8d \n", page_number);
     } else {
       printf("Badly formatted file. Error on line %d\n", no_events + 1);
