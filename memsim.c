@@ -42,11 +42,14 @@ int createMMU(int frames) {
 
 /* Checks for residency: returns frame no or -1 if not found -- Minh */
 int checkInMemory(int page_number) {
-  int result = -1;
-
-  // to do
-
-  return result;
+  for (int i = 0; i < numFrames; i++) {
+    if (frameTable[i].pageNo == page_number) {
+      frameTable[i].referenced = 1;
+      frameTable[i].load_time  = current_time; // updates recency for LRU
+      return i; // return the frame index
+    }
+  }
+  return -1; // page not resident
 }
 
 /* allocate page to the next free frame and record where it put it -- Samira */
