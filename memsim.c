@@ -1,23 +1,29 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h> /* for malloc, rand */
+#include <time.h>   /* for seeding rand */
 
-page *frameTable;  /* array to hold pages currently in memory */
-int next_free = 0; /* index of next free frame */
-int current_time = 0; /* to keep track of time for lru */
-int clock_hand = 0;   /* for clock replacement */
+int next_free = 0; 		/* index of next free frame */
+int current_time = 0; 	/* to keep track of time for lru */
+int clock_hand = 0;   	/* for clock replacement */
+int last_index = -1; 
 
 typedef struct {
   int pageNo;
   int modified;
-  int referenced; /* for clock and lru */
-  int load_time;   /* for lru */
+  int referenced; 	/* for clock and lru */
+  int load_time;   	/* for lru */
 } page;
+
+/* renaming enum valubes to avoid conflict */
 enum repl {
-  random,
-  fifo,		/* Ignore fifo replacement policy - not assessed according to assignment specs */
-  lru,
-  clock
+  repl_random,
+  repl_fifo,		/* Ignore fifo replacement policy - not assessed according to assignment specs */
+  repl_lru,
+  repl_clock
 }; 
+
+page *frameTable;  /* array to hold pages currently in memory */
 int createMMU(int);
 int checkInMemory(int);
 int allocateFrame(int);
@@ -65,13 +71,48 @@ int allocateFrame(int page_number) {
  * returns chosen frame_no  */
 page selectVictim(int page_number, enum repl mode) {
   page victim;
-  // to do
-  victim.pageNo = 0;
-  victim.modified = 0;
+
+	// initialize victim index 
+	int victim_index = -1;
+
+	// implement the replacement algorithms according to mode
+	if (mode == repl_lru) {
+		int min_time = frameTable[0].load_time;
+		victim_index = 0;
+
+		for (int i = 1; i < numFrames; i++) {
+			if (frameTable[i].load_time < min_time) {
+				min_time = frameTable[i].load_time;
+				victim_index = i;
+			}
+		}
+	} else if (mode == repl_random) { 
+		victim_index = rand() % numFrames;
+
+	} else if (mode == repl_clock) {
+		while (1) {
+			if (frameTable[clock_hand].referenced == 0) {
+				victim_index = clock_hand;
+				clock_hand = (clock_hand + 1) % numFrames; 	// move clock hand
+				break;
+			} else {
+				frameTable[clock_hand].referenced = 0; 		// give second chance
+				clock_hand = (clock_hand + 1) % numFrames; 	// move clock hand
+			}
+		}
+	}
+
+	last_index = victim_index; 						// update last_index
+	victim = frameTable[victim_index]; 				// get the victim page
+	frameTable[victim_index].pageNo = page_number; 	// replace with new page
+	frameTable[victim_index].referenced = 1; 		// mark as referenced
+	frameTable[victim_index].load_time = current_time; // update load time
+	frameTable[victim_index].modified = 0; 			// new page is not modified
+
   return (victim);
 }
 
-main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   char *tracename;
   int page_number, frame_no, done;
   int do_line, i;
@@ -102,13 +143,13 @@ main(int argc, char *argv[]) {
       exit(-1);
     }
     if (strcmp(argv[3], "lru\0") == 0)
-      replace = lru;
+      replace = repl_lru;
     else if (strcmp(argv[3], "rand\0") == 0)
-      replace = random;
+      replace = repl_random;
     else if (strcmp(argv[3], "clock\0") == 0)
-      replace = clock;
+      replace = repl_clock;
     else if (strcmp(argv[3], "fifo\0") == 0)
-      replace = fifo;
+      replace = repl_fifo;
     else {
       printf("Replacement algorithm must be rand/fifo/lru/clock  \n");
       exit(-1);
@@ -146,11 +187,10 @@ main(int argc, char *argv[]) {
         frame_no = allocateFrame(page_number);
         allocated++;
       } else {
-        Pvictim = selectVictim(page_number,
-                               replace); /* returns page number of the victim */
-        frame_no = checkInMemory(
-            page_number);     /* find out the frame the new page is in */
-        if (Pvictim.modified) /* need to know victim page and modified  */
+        Pvictim = selectVictim(page_number, replace); 	/* returns page number of the victim */
+        frame_no = last_index;     						/* find out the frame the new page is in */
+        
+		if (Pvictim.modified) /* need to know victim page and modified  */
         {
           disk_writes++;
           if (debugmode) printf("Disk write %8d \n", Pvictim.pageNo);
@@ -163,13 +203,14 @@ main(int argc, char *argv[]) {
     } else if (rw == 'W') {
       // mark page in page table as written - modified
 	  frameTable[frame_no].modified = 1; /* marked as modified */
-      if (debugmode) printf("writting   %8d \n", page_number);
+      if (debugmode) printf("writing   %8d \n", page_number);
     } else {
       printf("Badly formatted file. Error on line %d\n", no_events + 1);
       exit(-1);
     }
 
     no_events++;
+	current_time++; /* increment time after each event for lru */
     do_line = fscanf(trace, "%x %c", &address, &rw);
   }
 
