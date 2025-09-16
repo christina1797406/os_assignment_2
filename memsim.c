@@ -51,7 +51,8 @@ int checkInMemory(int page_number) {
   for (int i = 0; i < numFrames; i++) {
     if (frameTable[i].pageNo == page_number) {
       frameTable[i].referenced = 1;
-      frameTable[i].load_time  = current_time; // updates recency for LRU
+      //removed this line below
+      //frameTable[i].load_time  = current_time; // updates recency for LRU
       return i; // return the frame index
     }
   }
@@ -63,6 +64,8 @@ int allocateFrame(int page_number) {
   int frame_no = next_free; /* choose next free frame */
   frameTable[frame_no].pageNo = page_number;
   frameTable[frame_no].modified = 0; /* not modified when first loaded */
+  frameTable[frame_no].referenced = 0;        // FIXED: initialize reference bit
+  frameTable[frame_no].load_time = current_time; // FIXED: record load time here
   next_free++;                       /* point to next free frame */
   return frame_no;
 }
@@ -105,7 +108,7 @@ page selectVictim(int page_number, enum repl mode) {
 	last_index = victim_index; 						// update last_index
 	victim = frameTable[victim_index]; 				// get the victim page
 	frameTable[victim_index].pageNo = page_number; 	// replace with new page
-	frameTable[victim_index].referenced = 1; 		// mark as referenced
+	frameTable[victim_index].referenced = 1; 		// fixed: mark as referenced
 	frameTable[victim_index].load_time = current_time; // update load time
 	frameTable[victim_index].modified = 0; 			// new page is not modified
 
